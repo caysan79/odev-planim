@@ -1283,10 +1283,14 @@ function buildGrid(items,lines){
 function analyze(grid,allText){
  const head=grid.findIndex(r=>r.filter(subjectOf).length>=2);
  if(head<0)return null;
- let week=null;
- const m=fold(allText).match(new RegExp('(\\d{1,2})\\s*('+MON_ALT+')?\\s*[-–]\\s*\\d{1,2}\\s*('+MON_ALT+')\\s*(\\d{4})?'));
- if(m){const month=MON_RE[m[2]||m[3]];let year=+m[4]||new Date().getFullYear();if(month===12&&MON_RE[m[3]]===1&&m[4])year--;
+ /* Başlık aralığı: "21-27 Aralık", "28 Aralık - 3 Ocak 2027", "28 Aralık 2026-3 Ocak 2027" */
+ let week=null, wrongWeek=null;
+ const m=fold(allText).match(new RegExp('\\b(\\d{1,2})\\s*('+MON_ALT+')?\\s*(\\d{4})?\\s*[-–]\\s*\\d{1,2}\\s*('+MON_ALT+')\\s*(\\d{4})?'));
+ if(m){const month=MON_RE[m[2]||m[4]];let year=+m[3]||+m[5]||0;if(!m[3]&&year&&month===12&&MON_RE[m[4]]===1)year--;
   const d=ymd(+m[1],month,year,monday(today()));if(d)week=monday(d)}
+ /* Eski okuyucu "2026-3 Ocak"taki 26'yı gün sanıyordu; o haftaya yazılan kopyalar içe aktarırken temizlenir. */
+ const old=fold(allText).match(new RegExp('\\d{2}(\\d{2})\\s*[-–]\\s*\\d{1,2}\\s*('+MON_ALT+')\\s*(\\d{4})'));
+ if(old){const d=ymd(+old[1],MON_RE[old[2]],+old[3],monday(today()));if(d&&monday(d)!==week)wrongWeek=monday(d)}
  const weekFound=!!week; week=week||monday(today());
  const cols=grid[head].map((h,i)=>{const subject=i?subjectOf(h):null;const s=h.match(/5\s*[-\/]?\s*([A-D](?:\s*[-,\/]\s*[A-D])*)(?![a-zçğışöü])/);return subject?{i,subject,sec:s?s[1].match(/[A-D]/g):null}:null}).filter(Boolean);
  const tasks=[],examList=[],checks={},footers=[],stale=[];
@@ -1321,7 +1325,7 @@ function analyze(grid,allText){
   }
  }
  tasks.forEach(t=>{t.check=checks[t.col]||'';delete t.col});
- return {week,weekFound,tasks,exams:examList,stale};
+ return {week,weekFound,wrongWeek,tasks,exams:examList,stale};
 }
 async function readPDF(file){
  const lib=await getPdf();
@@ -1370,6 +1374,13 @@ $('file').addEventListener('change',async ev=>{
   openModal('<h2>😕 PDF açılamadı</h2><p>Dosya bozuk veya şifreli olabilir. Başka bir dosya dene.</p><button class="primary big" data-act="close">Tamam</button>','import');
  }
 });
+/* Yanlış haftaya yazılmış ve hiç dokunulmamış kopyaları siler. */
+function dropMisplaced(p,week,norm){
+ if(!p.wrongWeek||p.wrongWeek===week)return 0;
+ const key=t=>t.subject+'|'+String(t.sec)+'|'+norm(t.text), mine_=new Set(p.tasks.map(key)), before=S.tasks.length;
+ S.tasks=S.tasks.filter(t=>!(t.originWeek===p.wrongWeek&&!t.extra&&!t.status&&!t.topic&&!t.remain&&!t.dyb&&mine_.has(key(t))&&!S.logs.some(l=>l.taskId===t.id)));
+ return before-S.tasks.length;
+}
 function applyImport(){
  if(!pending)return;
  const chosen=k=>[...document.querySelectorAll(`[data-imp=${k}]:checked`)].map(x=>+x.value);
@@ -1384,9 +1395,10 @@ function applyImport(){
  }
  S.tasks.forEach(t=>delete t.seen);
  for(const i of chosen('e')){const e=pending.exams[i];if(!S.exams.some(x=>x.subject===e.subject&&x.date===e.date))S.exams.push({id:uid()+i,...e})}
+ const moved=dropMisplaced(pending,week,norm);
  pending=null;save();carryOver();
  const now=monday(today()); viewWeek=week<now?now:week; tab='plan'; close();
- toast(added?`${added} ödev eklendi 🎉`+(same?` (${same} tanesi zaten vardı)`:''):'Bu ödevler zaten planında 👍');
+ toast((added?`${added} ödev eklendi 🎉`+(same?` (${same} tanesi zaten vardı)`:''):'Bu ödevler zaten planında 👍')+(moved?` · ${moved} yanlış kopya silindi`:''));
 }
 /* ---------- paylaşım: PDF, metin, WhatsApp ---------- */
 /* İki paylaşım türü de aynı satır listesinden üretilir: [yazı, tür, renk] */

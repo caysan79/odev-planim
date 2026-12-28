@@ -556,6 +556,7 @@ function panelHTML(){
  return `<h3>📤 Paylaş</h3><button class="primary big" data-act="share" data-v="plan">PDF · Metin · WhatsApp</button>
   <h3>📥 Okul planı</h3><button class="primary big" data-act="pick">PDF yükle</button>
   <h3>🎨 Tema ve şube</h3>${pickers()}
+  <h3>🗑 Temizle</h3><button class="soft big" data-act="wipe">Bu haftayı sil (${nice(viewWeek)})</button>
   <h3>💾 Yedek</h3><button class="soft big" data-act="backup">Yedek indir</button><button class="soft big" data-act="restore">Yedekten yükle</button><button class="soft big" data-act="reset">Örnek plana sıfırla</button>`;
 }
 let calMonth=null;
@@ -789,6 +790,8 @@ document.addEventListener('click',ev=>{
   case'shareText':shareText(v);break;
   case'shareWA':window.open('https://wa.me/?text='+encodeURIComponent(textOf(v)),'_blank','noopener');break;
   case'close':close();break;
+  case'wipe':wipeSheet();break;
+  case'impWeek':$('impWeek').value=v;break;
   case'guide':guideSheet(+v);break;
   case'portrait':portraitOK=true;orient();break;
   case'theme':S.theme=v;save();render();if(modalKind==='welcome')welcome();break;
@@ -813,6 +816,7 @@ document.addEventListener('submit',ev=>{
  const f=ev.target, fd=new FormData(f), d=Object.fromEntries(fd), days=fd.getAll('d').map(Number), id=f.dataset.id, kind=f.dataset.form;
  let msg='Eklendi ✔';
  if(kind==='countdown'){const t=item(id),m=+d.min;if(t&&m>=1&&m<=180){startTimer(t,m);close()}return}
+ if(kind==='wipe'){wipeWeek(d);return}
  if(kind==='settime'){close();setTimeLeft(+d.min);return}
  if(kind==='quick'){
   const text=d.text.trim();if(!text)return toast('Ne yapılacağını yaz 🙂');
@@ -1132,6 +1136,34 @@ function paint(){
  for(const k of ['p','p2','acc','acc2','bg','line'])document.body.style.setProperty('--'+k,c[k]);
  document.querySelector('meta[name=theme-color]').content=c.p;
 }
+
+/* ---------- PDF haftası ---------- */
+/* Bu haftaya yakın (1 hafta geri, 2 hafta ileri) PDF tarihi kullanılır; yoksa sıradaki pazartesi. */
+function suggestWeek(found,pdfWeek){
+ const now=monday(today());
+ if(found&&pdfWeek>=addDays(now,-7)&&pdfWeek<=addDays(now,14))return {week:pdfWeek,note:''};
+ const week=today()===now?now:addDays(now,7);
+ return {week,note:found?`PDF’de ${nice(pdfWeek)} ${pdfWeek.slice(0,4)} haftası okundu ama bu çok uzak bir tarih. ${nice(week)} haftasını seçtim, kontrol et.`:`PDF’de tarih bulamadım. ${nice(week)} haftasını seçtim, kontrol et.`};
+}
+
+/* ---------- haftayı sil ---------- */
+const weekParts=w=>({pdf:S.tasks.filter(t=>t.originWeek===w&&!t.extra),extra:S.tasks.filter(t=>t.originWeek===w&&t.extra),exam:S.exams.filter(e=>e.date&&monday(e.date)===w)});
+function wipeSheet(){
+ const p=weekParts(viewWeek), done=[...p.pdf,...p.extra].filter(t=>t.status||t.topic||t.dyb).length;
+ const row=(k,n,on)=>`<label class="chk"><input type="checkbox" name="${k}" ${on?'checked':''} ${p[k].length?'':'disabled'}> ${n} (${p[k].length})</label>`;
+ openModal(`<h2>🗑 Haftayı sil</h2><p style="margin-top:6px"><b>${nice(viewWeek)} – ${nice(addDays(viewWeek,6))}</b> ${viewWeek.slice(0,4)}</p>
+  <form data-form="wipe">${row('pdf','Okul planı dersleri',true)}${row('extra','Tek seferlik ek ödevler',false)}${row('exam','Bu haftadaki sınavlar',false)}
+  ${done?`<div class="banner">⚠️ Bu haftada işaretlediğin veya not yazdığın ${done} ödev var. Silersen onlar da gider.</div>`:''}
+  <p style="font-size:13px;margin:6px 0">Her hafta tekrar eden ödevler, aktiviteler ve süre kayıtları silinmez.</p><button class="primary big">Seçilenleri sil</button></form>
+  <button class="soft big" data-act="close">Vazgeç</button>`);
+}
+function wipeWeek(d){
+ const p=weekParts(viewWeek), gone=new Set([...(d.pdf?p.pdf:[]),...(d.extra?p.extra:[])].map(t=>t.id)), ex=new Set((d.exam?p.exam:[]).map(e=>e.id));
+ const n=gone.size+ex.size;if(!n)return toast('Silinecek bir şey seçmedin');
+ if(!confirm(n+' kayıt silinsin mi?'))return;
+ commit();S.tasks=S.tasks.filter(t=>!gone.has(t.id));S.exams=S.exams.filter(e=>!ex.has(e.id));save();commit();
+ close();toast('🗑 '+n+' kayıt silindi. Yanlış olduysa “Geri”ye bas.');
+}
 /* ---------- rehber ---------- */
 /* [simge, grup adı, [[başlık, ne işe yarar, [adımlar]], ...]] */
 const GUIDE=[
@@ -1145,7 +1177,8 @@ const GUIDE=[
  ['Okul planını PDF’ten yükle','Ödevleri tek tek yazmana gerek kalmaz.',[
   '<b>Paylaş/Ayar</b> → <b>PDF yükle</b> → okulun dosyasını seç.',
   'Haftayı ve bulunan ödevleri kontrol et, <b>Plana ekle</b>’ye bas.',
-  'Devamlı ek ödevlerin ve aktivitelerin <b>silinmez</b>.']]]],
+  'Devamlı ek ödevlerin ve aktivitelerin <b>silinmez</b>.',
+  'Yanlış yüklediysen o haftaya git, <b>Paylaş/Ayar → Bu haftayı sil</b>’e bas.']]]],
 ['✋','Ödev Düzeni, Taşıma ve Kayıt',[
  ['Ödev takibi ve taşıma','Neyin bittiğini, neyin kaldığını görürsün.',[
   'Karttaki durum düğmesine bas: <b>Yapılmadı → Kısmen Bitti → Tamamlandı</b>.',
@@ -1358,10 +1391,13 @@ $('file').addEventListener('change',async ev=>{
   if(!result||!result.tasks.length){
    openModal(`<h2>😕 Planı ayıramadım</h2><p>Bu PDF’de gün ve ders tablosu bulamadım. Taranmış (fotoğraf) PDF’lerde yazı okunamaz. Ödevleri “Ek Ödev” düğmesiyle ekleyebilirsin.</p><div id="pageBox"></div><button class="primary big" data-act="close">Tamam</button>`,'import');
   }else{
-   pending=result;
+   const pick=suggestWeek(result.weekFound,result.week), mon=monday(today());
+   result.week=pick.week;pending=result;
    const shown=x=>mine(x);
    openModal(`<h2>🔎 Bulduklarım</h2>
-    <label class="f">Hafta (pazartesi günü)${result.weekFound?'':' — PDF’de tarih bulamadım, kontrol et'}<input type="date" id="impWeek" value="${result.week}"></label>
+    <label class="f">Hafta (pazartesi günü)<input type="date" id="impWeek" value="${result.week}"></label>
+    <div class="two"><button class="soft" data-act="impWeek" data-v="${mon}">Bu hafta · ${nice(mon)}</button><button class="soft" data-act="impWeek" data-v="${addDays(mon,7)}">Gelecek hafta · ${nice(addDays(mon,7))}</button></div>
+    ${pick.note?`<div class="banner">⚠️ ${pick.note}</div>`:''}
     ${result.stale.length?`<div class="banner">⚠️ Eski tarihli kontrol notunu almadım: ${esc(result.stale.join(' '))}</div>`:''}
     ${result.tasks.map((t,i)=>shown(t)?`<label class="pv"><input type="checkbox" data-imp="t" value="${i}" checked><span><b>${icon(t.subject)} ${DAYS[t.day]} · ${SUB[t.subject].n}</b><br>${esc(t.text)}</span></label>`:'').join('')}
     ${result.exams.map((e,i)=>shown(e)?`<label class="pv"><input type="checkbox" data-imp="e" value="${i}" checked><span><b>🎯 ${esc(e.title)}</b><br>${nice(e.date)} ${e.date.slice(0,4)}</span></label>`:'').join('')}

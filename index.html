@@ -141,6 +141,16 @@ header{gap:10px}
 .gitem p{margin-top:4px}
 .gitem ol{margin:4px 0 0;padding-left:20px}
 .gitem li{margin-bottom:3px}
+.resrow{display:block;width:100%;text-align:left;margin-top:6px;padding:8px 10px;line-height:1.35}
+.resrow b,.resrow small,.resrow span{display:block}
+.resrow span{font-weight:900;font-size:13px;color:#166534}
+.resrow span.wait{color:#6d28d9}
+.names{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.names button{font-size:13px;padding:6px 10px;border:3px solid transparent}
+.names button.on{border-color:var(--p);background:#fff}
+.mode{font-size:12px;margin:3px 0 6px}
+.dyb.four{grid-template-columns:repeat(4,1fr)}
+.locked input{background:#e5e7eb;color:#374151;cursor:not-allowed}
 .exres{font-weight:900;font-size:13px;color:#166534;margin-top:3px}
 .exres.ask{color:#6d28d9;font-weight:800}
 .card.exam .grab{font-size:13px;min-height:28px;padding:4px 6px}
@@ -159,6 +169,8 @@ header{gap:10px}
 .inline{display:flex;gap:6px}
 .subrow{display:flex;gap:6px;margin-top:6px}
 .subrow input[name=emoji]{width:66px;flex:none;text-align:center}
+.exrow select{width:130px;flex:none;padding-left:6px;padding-right:2px}
+.exrow input[type=date]{width:150px;flex:none;padding-left:6px;padding-right:4px}
 .month{display:flex;justify-content:space-between;align-items:center}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
 .cal div{min-height:40px;border-radius:9px;background:var(--bg);font-size:12px;font-weight:700;padding-top:3px}
@@ -489,7 +501,7 @@ function examRow(e){
  const d=e.date?daysLeft(e.date):null;
  return `<div class="card exam" data-id="${e.id}" data-type="exam" style="--c:${SUB[e.subject].c}">
   <div class="n">${d===null?'<b>?</b>gün seç':d<0?'<b>✔</b>geçti':d===0?'<b>!</b>bugün':`<b>${d}</b>gün`}</div>
-  <div style="flex:1;min-width:0;font-size:13px"><span class="grab"><b>📝 ${esc(e.title)}</b> <em>⠿</em></span><br>${icon(e.subject)} ${SUB[e.subject].n} · ${e.date?nice(e.date):'Güne sürükle'}${exResult(e)?`<div class="exres">🏅 ${exResult(e)}</div>`:d!==null&&d<=0?'<div class="exres ask">✏️ Sonucu yazmak için dokun</div>':''}</div></div>`;
+  <div style="flex:1;min-width:0;font-size:13px"><span class="grab"><b>📝 ${esc(e.title)}</b> <em>⠿</em></span><br>${icon(e.subject)} ${SUB[e.subject].n} · ${e.date?nice(e.date):'Güne sürükle'}${exResult(e)?`<div class="exres">🏅 ${exResult(e)}</div>`:d!==null&&d<=0?'<div class="exres ask">⏳ Sonuç bekliyor</div>':''}</div></div>`;
 }
 const subjectPick=()=>{if(!activeSubs().includes(newSub))newSub=activeSubs()[0];
  return `<div class="pick">${activeSubs().map(k=>`<button type="button" data-act="sub" data-v="${k}" class="${newSub===k?'on':''}" aria-pressed="${newSub===k}"><b>${icon(k)}</b>${esc(SUB[k].n.split(' ')[0])}</button>`).join('')}</div>`};
@@ -514,7 +526,8 @@ function panelHTML(){
   <form data-form="act"><div class="emojis">${EMOJIS.map(e=>`<button type="button" data-act="emoji" data-v="${e}">${e}</button>`).join('')}</div>
   <input name="emoji" maxlength="8" placeholder="Sembol (klavyeden emoji)" aria-label="Sembol"><input name="name" maxlength="60" placeholder="Aktivite (örn. Satranç)" aria-label="Aktivite adı" style="margin-top:6px">${dayChecks([])}
   <label class="chk"><input type="checkbox" name="repeat" checked> 🔁 Her hafta devam etsin</label><button class="primary big">Ekle</button></form>
-  ${S.routines.filter(r=>r.kind==='act').map(routineRow).join('')}`;
+  ${S.routines.filter(r=>r.kind==='act').map(routineRow).join('')}
+  <button class="soft big" data-act="actsEdit">🤸 Aktiviteleri düzenle</button>`;
  if(panel==='exams'){
   const undated=S.exams.filter(e=>!e.date&&mine(e)), all=exams(), up=all.filter(e=>daysLeft(e.date)>=0), past=all.filter(e=>daysLeft(e.date)<0).reverse();
   const m=calMonth||today().slice(0,7), fd=parseD(m+'-01'), len=new Date(fd.getFullYear(),fd.getMonth()+1,0).getDate();
@@ -522,8 +535,9 @@ function panelHTML(){
   for(let i=1;i<=len;i++){const ds=m+'-'+pad(i), has=all.some(e=>e.date===ds);cal+=`<div class="${has?'e':''} ${ds===today()?'t':''}">${i}${has?'<br>📝':''}</div>`}
   return `<h3>📝 Sınavlar</h3>${undated.concat(up).map(examRow).join('')||'<p>Yaklaşan sınav yok.</p>'}
   <div class="month"><button class="soft" data-act="month" data-v="-1">◀</button><b>${MONTHS[fd.getMonth()]} ${fd.getFullYear()}</b><button class="soft" data-act="month" data-v="1">▶</button></div><div class="cal">${cal}</div>
-  <h3>Yeni sınav</h3>${subjectPick()}<form data-form="quickExam"><input name="title" maxlength="60" placeholder="Sınav adı (boş kalabilir)" aria-label="Sınav adı"><input type="date" name="date" aria-label="Sınav tarihi" style="margin-top:6px"><button class="primary big">Sınav ekle</button></form>
-  ${past.length?'<h3>Geçmiş</h3>'+past.map(examRow).join(''):''}`;
+  <h3>Sınav ekle</h3>${subjectPick()}${examFields()}${resultSection()}
+  ${past.length?'<h3>Geçmiş</h3>'+past.map(examRow).join(''):''}
+  <button class="soft big" data-act="examsEdit">📝 Sınavları düzenle</button>`;
  }
  if(panel==='next'){
   const n=weekTasks(viewWeek).filter(t=>t.status<2).length;
@@ -537,7 +551,7 @@ function panelHTML(){
   return `<h3>📊 Ödev Raporu</h3><p>${weekName(viewWeek)} · Toplam <b>${dur(total)}</b>${all?' · '+dybText(all):''}</p>
   ${bySubject(rows).map(g=>`<div class="rep" style="--c:${SUB[g.k].c}"><div class="rh"><b>${icon(g.k)} ${esc(SUB[g.k].n)}</b><b>${dur(g.secs)}</b></div>${dybSum(g.logs)?`<div class="rd">📝 ${dybText(dybSum(g.logs))}</div>`:''}${g.logs.map(r=>`<div class="rl"><span>${nice(r.date)} · ${esc(r.name)}${r.dyb?`<em>${dybLong(r.dyb)}</em>`:''}</span><span>${r.secs?dur(r.secs):'—'}</span>${r.secs?`<button data-act="logDel" data-id="${r.id}" aria-label="Süre kaydını sil">✕</button>`:''}</div>`).join('')}</div>`).join('')||'<p>Bu hafta süre veya test sonucu yok. Ödev kartındaki ⏱ düğmesine bas.</p>'}
   ${dev.length?`<h3>⚠️ Devreden ödevler</h3>${dev.map(t=>`<div class="rl"><span>${nice(origDate(t))} · ${esc(SUB[t.subject].n)}: ${esc(t.topic||t.text)}</span><span>${t.status===2?'✅':t.status===1?'🟡':'❌'}</span></div>`).join('')}`:''}
-  ${graded().length?`<h3>🏅 Sınav sonuçları</h3>${graded().map(e=>`<div class="rl"><span>${nice(e.date)} · ${esc(SUB[e.subject].n)}: ${esc(e.title)}<em>${exResult(e)}</em></span></div>`).join('')}`:''}
+  ${graded().length?`<h3>🏅 Sınav sonuçları</h3>${graded().map(e=>`<div class="rl"><span>${examDate(e)} · ${esc(SUB[e.subject].n)}: ${esc(e.title)}<em>${exResult(e)}</em></span></div>`).join('')}`:''}
   <button class="primary big" data-act="share" data-v="report">📤 Raporu paylaş</button>`;
  }
  if(panel==='bell'){
@@ -556,7 +570,9 @@ function panelHTML(){
  return `<h3>📤 Paylaş</h3><button class="primary big" data-act="share" data-v="plan">PDF · Metin · WhatsApp</button>
   <h3>📥 Okul planı</h3><button class="primary big" data-act="pick">PDF yükle</button>
   <h3>🎨 Tema ve şube</h3>${pickers()}
-  <h3>💾 Yedek</h3><button class="soft big" data-act="backup">Yedek indir</button><button class="soft big" data-act="restore">Yedekten yükle</button><button class="soft big" data-act="reset">Örnek plana sıfırla</button>`;
+  <h3>🗑 Temizle</h3><button class="soft big" data-act="wipe">Bu haftayı sil (${nice(viewWeek)})</button>
+  <h3>💾 Yedek</h3><button class="soft big" data-act="backup">Yedek indir</button><button class="soft big" data-act="restore">Yedekten yükle</button><button class="soft big" data-act="reset">Örnek plana sıfırla</button>
+  <p style="margin-top:10px;font-size:12px">Sürüm: 30 Aralık 10.00</p>`;
 }
 let calMonth=null;
 function bySubject(logs){
@@ -590,9 +606,8 @@ function examForm(e){
  openModal(`<h2>📝 Sınavı düzenle</h2><form data-form="exam" data-id="${e.id}">
   <label class="f">Sınav adı<input name="title" value="${esc(e.title)}" maxlength="60"></label>
   <label class="f">Tarih<input type="date" name="date" value="${e.date}"></label>
-  ${e.date&&daysLeft(e.date)<=0||exResult(e)?`<p class="f">🏅 Sınav sonucu (açıklanınca yaz)</p><label class="f">Puan<input name="score" inputmode="decimal" maxlength="6" value="${e.score!=null?scoreText(e.score):''}" placeholder="örn. 85"></label>
-  <div class="dyb">${[['rd','✅ Doğru','d'],['ry','❌ Yanlış','y'],['rb','⬜ Boş','b']].map(([n,l,k])=>`<label>${l}<input type="number" inputmode="numeric" min="0" max="999" name="${n}" value="${e.res?num(e.res[k]):''}"></label>`).join('')}</div>`:'<p style="margin-top:8px;font-size:13px">🏅 Sonuç alanı sınav günü açılır.</p>'}<button class="primary big">💾 Kaydet</button></form>
-  <div class="two"><button class="soft" data-act="examDel" data-id="${e.id}">🗑️ Sil</button><button class="soft" data-act="close">Vazgeç</button></div>`);
+  ${lockedResult(e)}<button class="primary big">💾 Kaydet</button></form>
+  <div class="two"><button class="soft" data-act="examDel" data-id="${e.id}">🗑️ Sınavı sil</button><button class="soft" data-act="close">Vazgeç</button></div>`);
 }
 function routineForm(r){
  const act=r.kind==='act';
@@ -789,6 +804,17 @@ document.addEventListener('click',ev=>{
   case'shareText':shareText(v);break;
   case'shareWA':window.open('https://wa.me/?text='+encodeURIComponent(textOf(v)),'_blank','noopener');break;
   case'close':close();break;
+  case'exResult':resultSheet(id);break;
+  case'resDel':deleteResult(id);break;
+  case'resLocked':$('lockNote').hidden=false;el.blur();$('lockNote').scrollIntoView({block:'nearest'});break;
+  case'resGo':panel='exams';render();resultSheet(id);break;
+  case'exName':pickName(v);break;
+  case'examsEdit':examsEditSheet();break;
+  case'actsEdit':actsEditSheet();break;
+  case'exRowDel':deleteRow('exam',id);break;
+  case'actRowDel':deleteRow('act',id);break;
+  case'wipe':wipeSheet();break;
+  case'impWeek':$('impWeek').value=v;break;
   case'guide':guideSheet(+v);break;
   case'portrait':portraitOK=true;orient();break;
   case'theme':S.theme=v;save();render();if(modalKind==='welcome')welcome();break;
@@ -801,7 +827,7 @@ document.addEventListener('click',ev=>{
   case'reset':if(confirm('Ödev ve sınavlar örnek plana dönsün mü? Devamlı ödevler, aktiviteler, dersler ve süre kayıtları korunur.')){commit();const {theme,section,routines,subjects,logs,bell}=S;S=normalize({...seed(),theme,section,routines,subjects,logs,bell});carryOver();save();viewWeek=monday(today());render()}break;
  }
 });
-document.addEventListener('input',ev=>{const box=ev.target.closest('[data-dyb]');if(box)return dybInput(box);const f=ev.target.dataset.field;if(!f)return;const t=item(ev.target.dataset.id);if(t&&!(f==='text'&&!ev.target.value.trim())){patch(t,{[f]:ev.target.value});render()}});
+document.addEventListener('input',ev=>{if(ev.target.closest('form[data-form=quickExam]'))return draftInput(ev.target);const box=ev.target.closest('[data-dyb]');if(box)return dybInput(box);const f=ev.target.dataset.field;if(!f)return;const t=item(ev.target.dataset.id);if(t&&!(f==='text'&&!ev.target.value.trim())){patch(t,{[f]:ev.target.value});render()}});
 document.addEventListener('change',ev=>{
  if(ev.target.hasAttribute('data-wake')){lsSet('odev.wake',ev.target.checked?'1':null);keepAwake();return}
  const tt=item(ev.target.dataset.test);if(tt){patch(tt,{isTest:ev.target.checked});render();taskSheet(tt);return}
@@ -813,6 +839,9 @@ document.addEventListener('submit',ev=>{
  const f=ev.target, fd=new FormData(f), d=Object.fromEntries(fd), days=fd.getAll('d').map(Number), id=f.dataset.id, kind=f.dataset.form;
  let msg='Eklendi ✔';
  if(kind==='countdown'){const t=item(id),m=+d.min;if(t&&m>=1&&m<=180){startTimer(t,m);close()}return}
+ if(kind==='wipe'){wipeWeek(d);return}
+ if(kind==='result'){saveResult(id,d);return}
+ if(kind==='exrow'||kind==='actrow'){saveRow(kind,id,d,days);return}
  if(kind==='settime'){close();setTimeLeft(+d.min);return}
  if(kind==='quick'){
   const text=d.text.trim();if(!text)return toast('Ne yapılacağını yaz 🙂');
@@ -823,11 +852,9 @@ document.addEventListener('submit',ev=>{
   S.routines.push({id:uid(),kind:'act',subject:null,name,emoji:d.emoji.trim()||'⭐',days,from:viewWeek,once:!d.repeat});
  }else if(kind==='quickExam'){
   S.exams.push({id:uid(),subject:newSub,title:d.title.trim()||SUB[newSub].n+' sınavı',date:d.date,sec:null});
+  examDraft={title:'',date:'',picked:''};
  }else if(kind==='exam'){
-  const e=S.exams.find(x=>x.id===id);let score=null;
-  if(d.score!==undefined&&d.score.trim()){score=Number(d.score.trim().replace(',','.'));if(!(score>=0&&score<=500))return toast('Puan 0 ile 500 arasında bir sayı olmalı')}
-  if(e){Object.assign(e,{title:d.title.trim()||e.title,date:d.date});
-   if(d.score!==undefined){e.score=score;e.res=[d.rd,d.ry,d.rb].some(v=>v!=='')?{d:num(d.rd),y:num(d.ry),b:num(d.rb)}:null}}
+  const e=S.exams.find(x=>x.id===id);if(e)Object.assign(e,{title:d.title.trim()||e.title,date:d.date});
   msg='Kaydedildi ✔';
  }else if(kind==='routine'){
   const r=S.routines.find(x=>x.id===id);if(r&&d.name.trim()){r.name=d.name.trim();r.days=days;if(r.kind==='act')r.emoji=d.emoji.trim()||'⭐';else r.subject=d.subject}msg='Kaydedildi ✔';
@@ -1107,8 +1134,68 @@ function pills(){
 
 /* ---------- sınav sonucu ---------- */
 const scoreText=v=>String(Number(v)||0).replace('.',',');
-const exResult=e=>[e.score!=null?'Puan: '+scoreText(e.score):'',dybText(e.res)].filter(Boolean).join(' · ');
-const graded=()=>exams().filter(e=>exResult(e)).reverse();
+/* Sonucun tek kaydı sınavın kendisidir (e.id): takvim kartı, liste ve rapor buradan okur. */
+const RES=[['d','✅ Doğru','D'],['y','❌ Yanlış','Y'],['b','⬜ Boş','B'],['net','🎯 Net','Net']];
+const has=v=>v!==undefined&&v!==null&&v!=='';
+const exResult=e=>[...RES.filter(([k])=>has(e.res?.[k])).map(([k,,n])=>n+' '+scoreText(e.res[k])),has(e.score)?'Puan: '+scoreText(e.score):''].filter(Boolean).join(' · ');
+const graded=()=>S.exams.filter(e=>mine(e)&&exResult(e)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+const examDate=e=>e.date?nice(e.date):'tarihsiz';
+
+/* ---------- Sınavlar > Sınav Sonucu ---------- */
+function resultSection(){
+ const list=S.exams.filter(mine).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ return `<h3>🏅 Sınav Sonucu</h3><p>Sonucu yazmak için sınava dokun.</p>${list.map(e=>`<button type="button" class="soft resrow" data-act="exResult" data-id="${e.id}"><b>${esc(e.title)}</b><small>${esc(SUB[e.subject].n)} · ${examDate(e)}</small><span class="${exResult(e)?'':'wait'}">${exResult(e)||'⏳ Sonuç bekliyor'}</span></button>`).join('')||'<p>Önce sınav ekle.</p>'}`;
+}
+function resultSheet(id){
+ const e=S.exams.find(x=>x.id===id);if(!e)return;
+ const val=v=>has(v)?scoreText(v):'';
+ openModal(`<h2>🏅 Sınav Sonucu</h2><p style="margin-top:6px"><b>${esc(e.title)}</b><br>${esc(SUB[e.subject].n)} · ${examDate(e)}</p>
+  <form data-form="result" data-id="${e.id}"><div class="dyb four">${RES.map(([k,n])=>`<label>${n}<input name="${k}" inputmode="${k==='net'?'decimal':'numeric'}" maxlength="6" value="${val(e.res?.[k])}" autocomplete="off"></label>`).join('')}</div>
+  <label class="f">Puan (istersen)<input name="score" inputmode="decimal" maxlength="6" value="${val(e.score)}" autocomplete="off"></label><button class="primary big">💾 Kaydet</button></form>
+  <div class="two"><button class="soft" data-act="resDel" data-id="${e.id}" ${exResult(e)?'':'disabled'}>🗑️ Sil</button><button class="soft" data-act="close">Vazgeç</button></div>`,'result');
+}
+function saveResult(id,d){
+ const e=S.exams.find(x=>x.id===id);if(!e)return;
+ const read=(k,min,max,whole)=>{const t=(d[k]||'').trim().replace(',','.');if(!t)return null;const v=Number(t);return v>=min&&v<=max&&(!whole||Number.isInteger(v))?v:NaN};
+ const r={d:read('d',0,999,true),y:read('y',0,999,true),b:read('b',0,999,true),net:read('net',-999,999)}, score=read('score',0,500);
+ if([r.d,r.y,r.b].some(Number.isNaN))return toast('Doğru, Yanlış ve Boş tam sayı olmalı');
+ if(Number.isNaN(r.net))return toast('Net bir sayı olmalı (örn. 17,5)');
+ if(Number.isNaN(score))return toast('Puan 0 ile 500 arasında olmalı');
+ const filled=Object.values(r).some(v=>v!==null);
+ if(!filled&&score===null)return toast('En az bir alan doldur. Silmek için “Sil”e bas.');
+ commit();e.res=filled?r:null;e.score=score;save();close();toast('Sonuç kaydedildi ✔');
+}
+function deleteResult(id){
+ const e=S.exams.find(x=>x.id===id);if(!e||!confirm('Yalnızca sonuç silinsin mi? Sınav takvimde kalır.'))return;
+ commit();e.res=null;e.score=null;save();close();toast('Sonuç silindi, sınav bekliyor ⏳');
+}
+/* Sınav penceresindeki salt-okunur sonuç alanları */
+function lockedResult(e){
+ return `<p class="f">🏅 Sınav sonucu (salt okunur)</p><div class="dyb four locked">${RES.map(([k,n])=>`<label>${n}<input readonly data-act="resLocked" data-id="${e.id}" value="${has(e.res?.[k])?scoreText(e.res[k]):''}" placeholder="—"></label>`).join('')}</div>${has(e.score)?`<p>Puan: <b>${scoreText(e.score)}</b></p>`:''}
+  <div id="lockNote" class="banner" role="alert" hidden>Sonuçları güncellemek için Sınavlar &gt; Sınav Sonucu alanına gidin.</div>
+  <button type="button" class="soft big" data-act="resGo" data-id="${e.id}">➡️ Sınav Sonucu alanına git</button>`;
+}
+
+/* ---------- sınav adı: hazır liste yalnızca kutuyu doldurur, yazılan metin esastır ---------- */
+const EXAM_NAMES=['1. Yazılı','2. Yazılı','Deneme sınavı','Quiz','PEG sınavı'];
+let examDraft={title:'',date:'',picked:''};
+function examFields(){
+ return `<div class="names">${EXAM_NAMES.map(n=>`<button type="button" class="soft ${examDraft.picked===n?'on':''}" data-act="exName" data-v="${n}" aria-pressed="${examDraft.picked===n}">${n}</button>`).join('')}</div>
+  <form data-form="quickExam"><input name="title" maxlength="60" value="${esc(examDraft.title)}" placeholder="Özel sınav adı yaz" aria-label="Özel sınav adı"><p id="exMode" class="mode">${examMode()}</p><input type="date" name="date" value="${examDraft.date}" aria-label="Sınav tarihi"><button class="primary big">Sınav ekle</button></form>`;
+}
+const examMode=()=>examDraft.picked?'📋 Hazır listeden: istersen üzerine yaz':examDraft.title.trim()?'✏️ Özel ad: yazdığın gibi kaydedilecek':'Boş kalırsa ders adı kullanılır';
+function markNames(){
+ document.querySelectorAll('.names button').forEach(b=>{const on=b.dataset.v===examDraft.picked;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+ if($('exMode'))$('exMode').textContent=examMode();
+}
+function pickName(n){
+ examDraft.picked=n;examDraft.title=n;
+ const i=document.querySelector('form[data-form=quickExam] [name=title]');if(i)i.value=n;markNames();
+}
+function draftInput(el){
+ if(el.name==='title'){examDraft.title=el.value;examDraft.picked=''}else if(el.name==='date')examDraft.date=el.value;
+ markNames();
+}
 
 /* ---------- temalar ve haftalık renkler ---------- */
 /* Kayıtlı 'boy' / 'girl' anahtarları yalnızca iç kimliktir; ekranda tema adları görünür.
@@ -1132,6 +1219,69 @@ function paint(){
  for(const k of ['p','p2','acc','acc2','bg','line'])document.body.style.setProperty('--'+k,c[k]);
  document.querySelector('meta[name=theme-color]').content=c.p;
 }
+
+/* ---------- PDF haftası ---------- */
+/* Bu haftaya yakın (1 hafta geri, 2 hafta ileri) PDF tarihi kullanılır; yoksa sıradaki pazartesi. */
+function suggestWeek(found,pdfWeek){
+ const now=monday(today());
+ if(found&&pdfWeek>=addDays(now,-7)&&pdfWeek<=addDays(now,14))return {week:pdfWeek,note:''};
+ const week=today()===now?now:addDays(now,7);
+ return {week,note:found?`PDF’de ${nice(pdfWeek)} ${pdfWeek.slice(0,4)} haftası okundu ama bu çok uzak bir tarih. ${nice(week)} haftasını seçtim, kontrol et.`:`PDF’de tarih bulamadım. ${nice(week)} haftasını seçtim, kontrol et.`};
+}
+
+/* ---------- haftayı sil ---------- */
+const weekParts=w=>({pdf:S.tasks.filter(t=>t.originWeek===w&&!t.extra),extra:S.tasks.filter(t=>t.originWeek===w&&t.extra),exam:S.exams.filter(e=>e.date&&monday(e.date)===w)});
+function wipeSheet(){
+ const p=weekParts(viewWeek), done=[...p.pdf,...p.extra].filter(t=>t.status||t.topic||t.dyb).length;
+ const row=(k,n,on)=>`<label class="chk"><input type="checkbox" name="${k}" ${on?'checked':''} ${p[k].length?'':'disabled'}> ${n} (${p[k].length})</label>`;
+ openModal(`<h2>🗑 Haftayı sil</h2><p style="margin-top:6px"><b>${nice(viewWeek)} – ${nice(addDays(viewWeek,6))}</b> ${viewWeek.slice(0,4)}</p>
+  <form data-form="wipe">${row('pdf','Okul planı dersleri',true)}${row('extra','Tek seferlik ek ödevler',false)}${row('exam','Bu haftadaki sınavlar',false)}
+  ${done?`<div class="banner">⚠️ Bu haftada işaretlediğin veya not yazdığın ${done} ödev var. Silersen onlar da gider.</div>`:''}
+  <p style="font-size:13px;margin:6px 0">Her hafta tekrar eden ödevler, aktiviteler ve süre kayıtları silinmez.</p><button class="primary big">Seçilenleri sil</button></form>
+  <button class="soft big" data-act="close">Vazgeç</button>`);
+}
+function wipeWeek(d){
+ const p=weekParts(viewWeek), gone=new Set([...(d.pdf?p.pdf:[]),...(d.extra?p.extra:[])].map(t=>t.id)), ex=new Set((d.exam?p.exam:[]).map(e=>e.id));
+ const n=gone.size+ex.size;if(!n)return toast('Silinecek bir şey seçmedin');
+ if(!confirm(n+' kayıt silinsin mi?'))return;
+ commit();S.tasks=S.tasks.filter(t=>!gone.has(t.id));S.exams=S.exams.filter(e=>!ex.has(e.id));save();commit();
+ close();toast('🗑 '+n+' kayıt silindi. Yanlış olduysa “Geri”ye bas.');
+}
+
+/* ---------- sınav ve aktivite listesi (Dersler penceresi gibi) ---------- */
+const subOptions=sel=>[...new Set([...activeSubs(),sel])].map(k=>`<option value="${k}" ${k===sel?'selected':''}>${esc(SUB[k].n)}</option>`).join('');
+function examsEditSheet(){
+ const list=S.exams.filter(mine).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+ openModal(`<h2>📝 Sınavlar</h2>${list.map(e=>`<form data-form="exrow" data-id="${e.id}" class="subrow exrow"><select name="subject" aria-label="Ders">${subOptions(e.subject)}</select><input name="title" value="${esc(e.title)}" maxlength="60" aria-label="Sınav adı"><input type="date" name="date" value="${e.date||''}" aria-label="Tarih"><button class="soft" aria-label="Kaydet">💾</button><button type="button" class="soft" data-act="exRowDel" data-id="${e.id}" aria-label="Sil">🗑️</button></form>`).join('')||'<p>Henüz sınav yok.</p>'}
+  <h3 style="margin-top:12px">Yeni sınav</h3><form data-form="exrow" data-id="" class="subrow exrow"><select name="subject" aria-label="Ders">${subOptions(activeSubs()[0])}</select><input name="title" placeholder="Sınav adı" maxlength="60" required aria-label="Yeni sınav adı"><input type="date" name="date" aria-label="Tarih"><button class="primary">Ekle</button></form>
+  <button class="soft big" data-act="close">Kapat</button>`,'list');
+}
+function actsEditSheet(){
+ const list=S.routines.filter(r=>r.kind==='act');
+ openModal(`<h2>🤸 Aktiviteler</h2>${list.map(r=>`<form data-form="actrow" data-id="${r.id}" class="subrow"><input name="emoji" value="${esc(r.emoji||'⭐')}" maxlength="8" aria-label="Sembol"><input name="name" value="${esc(r.name)}" maxlength="60" required aria-label="Aktivite adı"><button class="soft" aria-label="Kaydet">💾</button><button type="button" class="soft" data-act="actRowDel" data-id="${r.id}" aria-label="Sil">🗑️</button></form>`).join('')||'<p>Henüz aktivite yok.</p>'}
+  <h3 style="margin-top:12px">Yeni aktivite</h3><form data-form="actrow" data-id=""><div class="subrow"><input name="emoji" placeholder="🎵" maxlength="8" aria-label="Sembol"><input name="name" placeholder="Aktivite adı" maxlength="60" required aria-label="Yeni aktivite adı"></div>${dayChecks([])}<label class="chk"><input type="checkbox" name="repeat" checked> 🔁 Her hafta devam etsin</label><button class="primary big">Ekle</button></form>
+  <button class="soft big" data-act="close">Kapat</button>`,'list');
+}
+function saveRow(kind,id,d,days){
+ if(kind==='exrow'){
+  const title=d.title.trim();
+  if(id){const e=S.exams.find(x=>x.id===id);if(!e)return;Object.assign(e,{subject:d.subject,title:title||e.title,date:d.date})}
+  else{if(!title)return toast('Sınav adını yaz 🙂');S.exams.push({id:uid(),subject:d.subject,title,date:d.date,sec:null})}
+ }else{
+  const name=d.name.trim(),emoji=d.emoji.trim()||'⭐';if(!name)return toast('Aktivite adını yaz 🙂');
+  if(id){const r=S.routines.find(x=>x.id===id);if(!r)return;Object.assign(r,{name,emoji})}
+  else S.routines.push({id:uid(),kind:'act',subject:null,name,emoji,days,from:viewWeek,once:!d.repeat});
+ }
+ document.activeElement?.blur();save();render();
+ kind==='exrow'?examsEditSheet():actsEditSheet();
+ toast(id?'Kaydedildi ✔':'Eklendi ✔');
+}
+function deleteRow(kind,id){
+ if(!confirm(kind==='exam'?'Bu sınav (ve varsa sonucu) silinsin mi?':'Bu aktivite her haftadan silinsin mi?'))return;
+ commit();
+ if(kind==='exam')S.exams=S.exams.filter(e=>e.id!==id);else S.routines=S.routines.filter(r=>r.id!==id);
+ save();render();kind==='exam'?examsEditSheet():actsEditSheet();toast('🗑️ Silindi');
+}
 /* ---------- rehber ---------- */
 /* [simge, grup adı, [[başlık, ne işe yarar, [adımlar]], ...]] */
 const GUIDE=[
@@ -1145,7 +1295,8 @@ const GUIDE=[
  ['Okul planını PDF’ten yükle','Ödevleri tek tek yazmana gerek kalmaz.',[
   '<b>Paylaş/Ayar</b> → <b>PDF yükle</b> → okulun dosyasını seç.',
   'Haftayı ve bulunan ödevleri kontrol et, <b>Plana ekle</b>’ye bas.',
-  'Devamlı ek ödevlerin ve aktivitelerin <b>silinmez</b>.']]]],
+  'Devamlı ek ödevlerin ve aktivitelerin <b>silinmez</b>.',
+  'Yanlış yüklediysen o haftaya git, <b>Paylaş/Ayar → Bu haftayı sil</b>’e bas.']]]],
 ['✋','Ödev Düzeni, Taşıma ve Kayıt',[
  ['Ödev takibi ve taşıma','Neyin bittiğini, neyin kaldığını görürsün.',[
   'Karttaki durum düğmesine bas: <b>Yapılmadı → Kısmen Bitti → Tamamlandı</b>.',
@@ -1173,8 +1324,11 @@ const GUIDE=[
 ['📝','Takvim Öncelikleri ve Sosyalleşme',[
  ['Sınavlar','Yaklaşan sınavı unutmazsın.',[
   '<b>Sınavlar</b> → ders, ad ve tarih gir → <b>Sınav ekle</b>.',
+  'Listeyi düzenlemek veya silmek için <b>Sınavları düzenle</b>’e bas.',
   'Sınav, gününün en üstünde mor kartla görünür ve kaç gün kaldığı yazar.',
-  'Sonuç açıklanınca sınava dokun, puanı yaz.']],
+  'Hazır bir ad seç ya da kutuya kendi adını yaz; yazdığın ad kaydedilir.',
+  'Sonuç açıklanınca <b>Sınavlar → Sınav Sonucu</b>’ndan sınava dokun; <b>Doğru, Yanlış, Boş, Net</b> yaz, <b>Kaydet</b>’e bas.',
+  'Takvimdeki sınav kartında sonuç yalnızca görünür, oradan değiştirilmez.']],
  ['Bitmeyen ödevler','Yarım kalan iş gözden kaçmaz.',[
   'Bitmeyen ödev yeni haftada <b>Haftaya</b> bölümüne geçer ve <b>⚠️</b> ile gösterilir.',
   'En eski tarihli en üsttedir. Ders adını tutup bir güne sürükle.',
@@ -1182,7 +1336,8 @@ const GUIDE=[
  ['Sosyalleşme aktiviteleri','Spor, oyun ve arkadaş zamanı da planda yer alır.',[
   '<b>Aktivite</b> → bir emoji seç ya da klavyeden yaz.',
   'Adını yaz, günleri seç, <b>Ekle</b>’ye bas.',
-  'Yaptığında <b>Yaptım</b> diye işaretle.']]]],
+  'Yaptığında <b>Yaptım</b> diye işaretle.',
+  'Adını değiştirmek veya silmek için <b>Aktiviteleri düzenle</b>’e bas.']]]],
 ['🏆','Motivasyon, Rapor ve Paylaşım',[
  ['Görev rotası','Ödev bitirdikçe yolculukta ilerlersin.',[
   'Üstteki çubuk <b>%15, %35, %55, %75 ve %100</b>’de yeni bir simgeyi parlatır.',
@@ -1283,10 +1438,14 @@ function buildGrid(items,lines){
 function analyze(grid,allText){
  const head=grid.findIndex(r=>r.filter(subjectOf).length>=2);
  if(head<0)return null;
- let week=null;
- const m=fold(allText).match(new RegExp('(\\d{1,2})\\s*('+MON_ALT+')?\\s*[-–]\\s*\\d{1,2}\\s*('+MON_ALT+')\\s*(\\d{4})?'));
- if(m){const month=MON_RE[m[2]||m[3]];let year=+m[4]||new Date().getFullYear();if(month===12&&MON_RE[m[3]]===1&&m[4])year--;
+ /* Başlık aralığı: "21-27 Aralık", "28 Aralık - 3 Ocak 2027", "28 Aralık 2026-3 Ocak 2027" */
+ let week=null, wrongWeek=null;
+ const m=fold(allText).match(new RegExp('\\b(\\d{1,2})\\s*('+MON_ALT+')?\\s*(\\d{4})?\\s*[-–]\\s*\\d{1,2}\\s*('+MON_ALT+')\\s*(\\d{4})?'));
+ if(m){const month=MON_RE[m[2]||m[4]];let year=+m[3]||+m[5]||0;if(!m[3]&&year&&month===12&&MON_RE[m[4]]===1)year--;
   const d=ymd(+m[1],month,year,monday(today()));if(d)week=monday(d)}
+ /* Eski okuyucu "2026-3 Ocak"taki 26'yı gün sanıyordu; o haftaya yazılan kopyalar içe aktarırken temizlenir. */
+ const old=fold(allText).match(new RegExp('\\d{2}(\\d{2})\\s*[-–]\\s*\\d{1,2}\\s*('+MON_ALT+')\\s*(\\d{4})'));
+ if(old){const d=ymd(+old[1],MON_RE[old[2]],+old[3],monday(today()));if(d&&monday(d)!==week)wrongWeek=monday(d)}
  const weekFound=!!week; week=week||monday(today());
  const cols=grid[head].map((h,i)=>{const subject=i?subjectOf(h):null;const s=h.match(/5\s*[-\/]?\s*([A-D](?:\s*[-,\/]\s*[A-D])*)(?![a-zçğışöü])/);return subject?{i,subject,sec:s?s[1].match(/[A-D]/g):null}:null}).filter(Boolean);
  const tasks=[],examList=[],checks={},footers=[],stale=[];
@@ -1321,7 +1480,7 @@ function analyze(grid,allText){
   }
  }
  tasks.forEach(t=>{t.check=checks[t.col]||'';delete t.col});
- return {week,weekFound,tasks,exams:examList,stale};
+ return {week,weekFound,wrongWeek,tasks,exams:examList,stale};
 }
 async function readPDF(file){
  const lib=await getPdf();
@@ -1354,10 +1513,13 @@ $('file').addEventListener('change',async ev=>{
   if(!result||!result.tasks.length){
    openModal(`<h2>😕 Planı ayıramadım</h2><p>Bu PDF’de gün ve ders tablosu bulamadım. Taranmış (fotoğraf) PDF’lerde yazı okunamaz. Ödevleri “Ek Ödev” düğmesiyle ekleyebilirsin.</p><div id="pageBox"></div><button class="primary big" data-act="close">Tamam</button>`,'import');
   }else{
-   pending=result;
+   const pick=suggestWeek(result.weekFound,result.week), mon=monday(today());
+   result.week=pick.week;pending=result;
    const shown=x=>mine(x);
    openModal(`<h2>🔎 Bulduklarım</h2>
-    <label class="f">Hafta (pazartesi günü)${result.weekFound?'':' — PDF’de tarih bulamadım, kontrol et'}<input type="date" id="impWeek" value="${result.week}"></label>
+    <label class="f">Hafta (pazartesi günü)<input type="date" id="impWeek" value="${result.week}"></label>
+    <div class="two"><button class="soft" data-act="impWeek" data-v="${mon}">Bu hafta · ${nice(mon)}</button><button class="soft" data-act="impWeek" data-v="${addDays(mon,7)}">Gelecek hafta · ${nice(addDays(mon,7))}</button></div>
+    ${pick.note?`<div class="banner">⚠️ ${pick.note}</div>`:''}
     ${result.stale.length?`<div class="banner">⚠️ Eski tarihli kontrol notunu almadım: ${esc(result.stale.join(' '))}</div>`:''}
     ${result.tasks.map((t,i)=>shown(t)?`<label class="pv"><input type="checkbox" data-imp="t" value="${i}" checked><span><b>${icon(t.subject)} ${DAYS[t.day]} · ${SUB[t.subject].n}</b><br>${esc(t.text)}</span></label>`:'').join('')}
     ${result.exams.map((e,i)=>shown(e)?`<label class="pv"><input type="checkbox" data-imp="e" value="${i}" checked><span><b>🎯 ${esc(e.title)}</b><br>${nice(e.date)} ${e.date.slice(0,4)}</span></label>`:'').join('')}
@@ -1370,6 +1532,13 @@ $('file').addEventListener('change',async ev=>{
   openModal('<h2>😕 PDF açılamadı</h2><p>Dosya bozuk veya şifreli olabilir. Başka bir dosya dene.</p><button class="primary big" data-act="close">Tamam</button>','import');
  }
 });
+/* Yanlış haftaya yazılmış ve hiç dokunulmamış kopyaları siler. */
+function dropMisplaced(p,week,norm){
+ if(!p.wrongWeek||p.wrongWeek===week)return 0;
+ const key=t=>t.subject+'|'+String(t.sec)+'|'+norm(t.text), mine_=new Set(p.tasks.map(key)), before=S.tasks.length;
+ S.tasks=S.tasks.filter(t=>!(t.originWeek===p.wrongWeek&&!t.extra&&!t.status&&!t.topic&&!t.remain&&!t.dyb&&mine_.has(key(t))&&!S.logs.some(l=>l.taskId===t.id)));
+ return before-S.tasks.length;
+}
 function applyImport(){
  if(!pending)return;
  const chosen=k=>[...document.querySelectorAll(`[data-imp=${k}]:checked`)].map(x=>+x.value);
@@ -1384,9 +1553,10 @@ function applyImport(){
  }
  S.tasks.forEach(t=>delete t.seen);
  for(const i of chosen('e')){const e=pending.exams[i];if(!S.exams.some(x=>x.subject===e.subject&&x.date===e.date))S.exams.push({id:uid()+i,...e})}
+ const moved=dropMisplaced(pending,week,norm);
  pending=null;save();carryOver();
  const now=monday(today()); viewWeek=week<now?now:week; tab='plan'; close();
- toast(added?`${added} ödev eklendi 🎉`+(same?` (${same} tanesi zaten vardı)`:''):'Bu ödevler zaten planında 👍');
+ toast((added?`${added} ödev eklendi 🎉`+(same?` (${same} tanesi zaten vardı)`:''):'Bu ödevler zaten planında 👍')+(moved?` · ${moved} yanlış kopya silindi`:''));
 }
 /* ---------- paylaşım: PDF, metin, WhatsApp ---------- */
 /* İki paylaşım türü de aynı satır listesinden üretilir: [yazı, tür, renk] */
@@ -1402,7 +1572,7 @@ function docLines(what){
    for(const r of g.logs)add(`• ${nice(r.date)} – ${r.name}${r.secs?' ('+dur(r.secs)+')':''}${r.dyb?' – '+dybLong(r.dyb):''}`);
   }
   if(!rows.length)add('Bu hafta süre veya test sonucu yok.');
-  if(graded().length){add('🏅 Sınav sonuçları','head','#7c3aed');for(const e of graded())add(`• ${nice(e.date)} – ${SUB[e.subject].n}: ${e.title} – ${exResult(e)}`)}
+  if(graded().length){add('🏅 Sınav sonuçları','head','#7c3aed');for(const e of graded())add(`• ${examDate(e)} – ${SUB[e.subject].n}: ${e.title} – ${exResult(e)}`)}
   const dev=handover(viewWeek);
   if(dev.length){add('⚠️ Devreden ödevler','head','#a4182c');for(const t of dev)add(`• ${nice(origDate(t))} – ${SUB[t.subject].n}: ${t.topic||t.text} ${['❌','🟡','✅'][t.status]}`)}
   return L;

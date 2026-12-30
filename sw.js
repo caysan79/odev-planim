@@ -1,4 +1,4 @@
-const C='odev-4a9fd735';
+const C='odev-1629d1f6';
 const FILES=["./", "index.html", "manifest.webmanifest", "pdf.min.js", "pdf.worker.min.js", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('odev-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
